@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Budget & Expense Tracker</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #f1f5f9; color: #0f172a; display: flex; justify-content: center; padding: 2rem 1rem; }
+    .card { background: #fff; width: 100%; max-width: 440px; padding: 1.75rem; border-radius: 14px; box-shadow: 0 4px 15px rgba(0,0,0,0.06); }
+    h1 { font-size: 1.4rem; margin-bottom: 0.25rem; }
+    .sub { color: #64748b; font-size: 0.85rem; margin-bottom: 1.25rem; }
+    .balance-box { background: #0f766e; color: #fff; padding: 1.25rem; border-radius: 10px; margin-bottom: 1.25rem; }
+    .balance-box span { font-size: 0.8rem; opacity: 0.9; text-transform: uppercase; letter-spacing: 0.05em; }
+    .balance-box h2 { font-size: 1.85rem; margin-top: 0.2rem; }
+    form { display: grid; gap: 0.65rem; margin-bottom: 1.5rem; }
+    input, select, button { padding: 0.65rem 0.8rem; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.95rem; }
+    button { background: #0f172a; color: #fff; border: none; font-weight: 600; cursor: pointer; }
+    button:hover { opacity: 0.92; }
+    h3 { font-size: 0.95rem; margin-bottom: 0.6rem; color: #334155; }
+    ul { list-style: none; display: grid; gap: 0.5rem; max-height: 240px; overflow-y: auto; }
+    li { display: flex; justify-content: space-between; align-items: center; background: #f8fafc; padding: 0.65rem 0.85rem; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 0.9rem; }
+    .inc { color: #059669; font-weight: 700; }
+    .exp { color: #dc2626; font-weight: 700; }
+    .del { background: none; color: #94a3b8; border: none; padding: 0 0.4rem; font-size: 1rem; cursor: pointer; }
+    .del:hover { color: #dc2626; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Expense Tracker</h1>
+    <p class="sub">Track daily allowance, transport &amp; expenses</p>
+
+    <div class="balance-box">
+      <span>Current Balance</span>
+      <h2 id="balance">₦0.00</h2>
+    </div>
+
+    <form id="tx-form">
+      <input type="text" id="desc" placeholder="Description (e.g., Transport, Allowance)" required />
+      <input type="number" id="amount" placeholder="Amount in Naira (e.g., 2000)" min="1" required />
+      <select id="type">
+        <option value="expense">Expense (-)</option>
+        <option value="income">Income / Allowance (+)</option>
+      </select>
+      <button type="submit">Add Transaction</button>
+    </form>
+
+    <h3>Recent History</h3>
+    <ul id="list"></ul>
+  </div>
+
+  <script>
+    const form = document.getElementById("tx-form");
+    const list = document.getElementById("list");
+    const balanceEl = document.getElementById("balance");
+    let transactions = JSON.parse(localStorage.getItem("siwes_tx")) || [];
+
+    function render() {
+      list.innerHTML = "";
+      let total = 0;
+
+      transactions.forEach((tx, index) => {
+        total += tx.type === "income" ? tx.amount : -tx.amount;
+        const li = document.createElement("li");
+        li.innerHTML = `
+          <span>${tx.desc}</span>
+          <div>
+            <span class="${tx.type === "income" ? "inc" : "exp"}">
+              ${tx.type === "income" ? "+" : "-"}₦${tx.amount.toLocaleString()}
+            </span>
+            <button class="del" onclick="removeTx(${index})" title="Delete">✕</button>
+          </div>
+        `;
+        list.appendChild(li);
+      });
+
+      balanceEl.textContent = `₦${total.toLocaleString("en-NG", { minimumFractionDigits: 2 })}`;
+      localStorage.setItem("siwes_tx", JSON.stringify(transactions));
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const desc = document.getElementById("desc").value.trim();
+      const amount = parseFloat(document.getElementById("amount").value);
+      const type = document.getElementById("type").value;
+      if (!desc || isNaN(amount)) return;
+
+      transactions.unshift({ desc, amount, type });
+      form.reset();
+      render();
+    });
+
+    window.removeTx = (index) => {
+      transactions.splice(index, 1);
+      render();
+    };
+
+    render();
+  </script>
+</body>
+</html>
